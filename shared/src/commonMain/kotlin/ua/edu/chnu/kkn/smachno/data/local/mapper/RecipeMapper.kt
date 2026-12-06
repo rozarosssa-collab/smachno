@@ -29,7 +29,29 @@ internal fun Recipe.toStatsEntity() = RecipeStatsEntity(
 )
 
 internal fun Recipe.toIngredientEntities(): List<IngredientEntity> =
-    ingredients.map { IngredientEntity(recipeId = id, text = it) }
+    ingredients.map { text ->
+        val (name, note) = splitIngredient(text)
+        IngredientEntity(recipeId = id, name = name, note = note)
+    }
+
+/**
+ * Ділить рядок інгредієнта з мережі на продукт і уточнення за першою комою:
+ * "Fresh mozzarella cheese, sliced" -> ("Fresh mozzarella cheese", "sliced").
+ * Те саме правило записане SQL-ом у міграції 3 -> 4, щоб старі й нові рядки
+ * розбивались однаково; це перевіряє тест.
+ */
+internal fun splitIngredient(text: String): Pair<String, String> {
+    val comma = text.indexOf(',')
+    return if (comma > 0) {
+        text.substring(0, comma).trim() to text.substring(comma + 1).trim()
+    } else {
+        text.trim() to ""
+    }
+}
+
+/** Зворотна дія для екрана: уточнення повертається через кому. */
+internal fun IngredientEntity.toDisplayText(): String =
+    if (note.isEmpty()) name else "$name, $note"
 
 /**
  * Збирає картки з двох запитів: оцінки та інгредієнти Room віддає окремими
@@ -57,7 +79,7 @@ internal fun mergeSavedRecipes(
             reviewCount = stats.reviewCount,
             source = item.recipe.source,
             // Порядок рядків у @Relation не гарантований, тому сортуємо за ключем.
-            ingredients = ingredients.ingredients.sortedBy { it.id }.map { it.text },
+            ingredients = ingredients.ingredients.sortedBy { it.id }.map { it.toDisplayText() },
         )
     }
 }

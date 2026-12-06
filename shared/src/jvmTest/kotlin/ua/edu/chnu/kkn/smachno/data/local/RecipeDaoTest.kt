@@ -72,16 +72,16 @@ class RecipeDaoTest {
         db.recipeDao().insert(recipe(2))
         db.ingredientDao().insertAll(
             listOf(
-                IngredientEntity(recipeId = 1, text = "Dough"),
-                IngredientEntity(recipeId = 1, text = "Cheese"),
-                IngredientEntity(recipeId = 2, text = "Rice"),
+                IngredientEntity(recipeId = 1, name = "Dough", note = ""),
+                IngredientEntity(recipeId = 1, name = "Cheese", note = ""),
+                IngredientEntity(recipeId = 2, name = "Rice", note = ""),
             ),
         )
 
         val result = db.recipeDao().observeRecipesWithIngredients().first().associateBy { it.recipe.id }
 
-        assertEquals(listOf("Dough", "Cheese"), result.getValue(1).ingredients.sortedBy { it.id }.map { it.text })
-        assertEquals(listOf("Rice"), result.getValue(2).ingredients.map { it.text })
+        assertEquals(listOf("Dough", "Cheese"), result.getValue(1).ingredients.sortedBy { it.id }.map { it.name })
+        assertEquals(listOf("Rice"), result.getValue(2).ingredients.map { it.name })
     }
 
     @Test
@@ -91,14 +91,14 @@ class RecipeDaoTest {
         db.recipeStatsDao().insert(RecipeStatsEntity(1, 4.0, 1))
         db.recipeStatsDao().insert(RecipeStatsEntity(2, 5.0, 2))
         db.ingredientDao().insertAll(
-            listOf(IngredientEntity(recipeId = 1, text = "A"), IngredientEntity(recipeId = 2, text = "B")),
+            listOf(IngredientEntity(recipeId = 1, name = "A", note = ""), IngredientEntity(recipeId = 2, name = "B", note = "")),
         )
 
         assertEquals(1, db.recipeDao().deleteById(1))
 
         assertEquals(listOf(2), db.recipeDao().observeIds().first())
         assertEquals(listOf(2), db.recipeStatsDao().observeAll().first().map { it.recipeId })
-        assertEquals(listOf("B"), db.ingredientDao().observeAll().first().map { it.text })
+        assertEquals(listOf("B"), db.ingredientDao().observeAll().first().map { it.name })
     }
 
     @Test
@@ -115,7 +115,7 @@ class RecipeDaoTest {
     fun statsAndIngredientsDaos_deleteTheirOwnRows() = runTest {
         db.recipeDao().insert(recipe(1))
         db.recipeStatsDao().insert(RecipeStatsEntity(1, 4.0, 1))
-        db.ingredientDao().insertAll(listOf(IngredientEntity(recipeId = 1, text = "A")))
+        db.ingredientDao().insertAll(listOf(IngredientEntity(recipeId = 1, name = "A", note = "")))
 
         db.recipeStatsDao().deleteById(1)
         db.ingredientDao().deleteByRecipeId(1)

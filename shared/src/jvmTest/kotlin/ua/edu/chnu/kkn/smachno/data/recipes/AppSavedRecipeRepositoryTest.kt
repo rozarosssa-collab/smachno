@@ -59,7 +59,7 @@ class AppSavedRecipeRepositoryTest {
         assertEquals(setOf(2), repository.observeSavedIds().first())
         assertEquals(listOf("Pasta"), repository.observeSaved().first { it.size == 1 }.map { it.name })
         assertEquals(1, db.recipeStatsDao().observeAll().first().size)
-        assertEquals(listOf("Spaghetti"), db.ingredientDao().observeAll().first().map { it.text })
+        assertEquals(listOf("Spaghetti"), db.ingredientDao().observeAll().first().map { it.name })
     }
 
     @Test

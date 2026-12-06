@@ -46,7 +46,7 @@ class MergeSavedRecipesTest {
             withIngredients = listOf(
                 RecipeWithIngredients(
                     entity(1),
-                    listOf(IngredientEntity(id = 9, recipeId = 1, text = "b"), IngredientEntity(id = 3, recipeId = 1, text = "a")),
+                    listOf(IngredientEntity(id = 9, recipeId = 1, name = "b", note = ""), IngredientEntity(id = 3, recipeId = 1, name = "a", note = "")),
                 ),
                 RecipeWithIngredients(entity(2), emptyList()),
             ),

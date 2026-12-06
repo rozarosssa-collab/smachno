@@ -25,7 +25,8 @@ internal const val DATABASE_FILE_NAME = "smachno.db"
  * 1 - початкова схема (лабораторна 9);
  * 2 - у `recipes` додано стовпець `source` (автоматична міграція);
  * 3 - стовпець `calories` перейменовано на `calories_per_serving`
- *     (автоматична міграція зі специфікацією `Migration2To3`).
+ *     (автоматична міграція зі специфікацією `Migration2To3`);
+ * 4 - `ingredients.text` розділено на `name` і `note` (ручна міграція `MIGRATION_3_4`).
  */
 @Database(
     entities = [
@@ -33,7 +34,7 @@ internal const val DATABASE_FILE_NAME = "smachno.db"
         RecipeStatsEntity::class,
         IngredientEntity::class,
     ],
-    version = 3,
+    version = 4,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3, spec = Migration2To3::class),
@@ -59,6 +60,8 @@ internal expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatab
  */
 internal fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
     builder
+        // Ручну міграцію Room сам не знайде: без цього рядка база версії 3 не відкриється.
+        .addMigrations(MIGRATION_3_4)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

@@ -202,3 +202,69 @@ API: `https://dummyjson.com`. Свої акаунти там не реєстру
 ```
 ./gradlew :shared:jvmTest
 ```
+
+### Лабораторна 10
+
+Міграції бази Room: схема росте від версії 1 до 4, а дані, створені в старих
+версіях, лишаються на місці. Правило: одна зміна - одна версія - один коміт
+зі своїм файлом схеми `shared/schemas/.../<N>.json`.
+
+| Версія | Зміна | Міграція |
+|---|---|---|
+| 1 → 2 | у `recipes` новий обов'язковий стовпець `source` зі значенням `dummyjson` | автоматична |
+| 2 → 3 | `recipes.calories` перейменовано на `calories_per_serving` | автоматична + `AutoMigrationSpec` |
+| 3 → 4 | `ingredients.text` розділено на `name` і `note` | ручна `MIGRATION_3_4` |
+
+**1 → 2, новий стовпець.** `@ColumnInfo(name = "source", defaultValue = "dummyjson")`,
+`version = 2`, `AutoMigration(from = 1, to = 2)`. Стовпець обов'язковий, тож без
+значення за замовчуванням міграція неможлива: Room не знав би, що писати в
+уже наявні рядки. На другій вкладці під карткою з'явився рядок «Джерело».
+
+**2 → 3, перейменування.** Спершу `AutoMigration(2, 3)` без специфікації - збірка
+падає з повідомленням `AutoMigration Failure: Please declare an interface
+extending 'AutoMigrationSpec', and annotate with the @RenameColumn or
+@DeleteColumn annotation`: Room не відрізняє перейменування від пари «видалити
+стовпець, додати новий», а це втрата даних. Виправлення -
+`@RenameColumn(...) class Migration2To3 : AutoMigrationSpec`
+(`data/local/Migrations.kt`) і `AutoMigration(from = 2, to = 3, spec = Migration2To3::class)`.
+
+**3 → 4, перенесення даних.** Рядок інгредієнта з мережі
+(`"Fresh mozzarella cheese, sliced"`) ділиться за першою комою на `name`
+(`Fresh mozzarella cheese`) і `note` (`sliced`). Room таке автоматично не вміє,
+тому `MIGRATION_3_4` пише SQL вручну:
+
+1. `CREATE TABLE ingredients_new` - текст береться з `4.json`;
+2. `INSERT INTO ingredients_new ... SELECT` з перетворенням (`instr`, `substr`,
+   `trim`); `id` і `recipe_id` переносяться без змін;
+3. `DROP TABLE ingredients`, `ALTER TABLE ingredients_new RENAME TO ingredients`;
+4. `CREATE INDEX index_ingredients_recipe_id`.
+
+Міграцію зареєстровано в `getRoomDatabase()`: `builder.addMigrations(MIGRATION_3_4)`.
+Автоматичні міграції 1 → 2 → 3 підхоплюються з анотації `@Database`, тому
+база будь-якої версії від 1 доходить до 4 одним ланцюжком. Те саме правило поділу
+існує і в Kotlin (`splitIngredient()` для нових рецептів), тест порівнює їх.
+
+**Тести** (`MigrationTest`, база старої версії будується з експортованих JSON
+через `MigrationTestHelper`):
+
+* `migrate1To2_oldRowsGetTheDefaultSource` - старі рядки отримали значення за замовчуванням;
+* `migrate2To3_renamedColumnKeepsItsValuesAndRelations` - значення в перейменованому стовпці та зв'язані рядки на місці;
+* `migrate3To4_splitsTextIntoNameAndNote_keepsKeysAndLinks` - текст розділено, `id` не змінились, зв'язки з `recipes` збереглись, тимчасової таблиці немає;
+* `migrate3To4_followsTheSameRuleAsSplitIngredient` - SQL і Kotlin ділять однаково;
+* `migrateAll_from1To4_keepsEverythingCreatedInVersion1` - наскрізний тест від версії 1 до 4;
+* `appConfiguration_opensVersion1File_andTheNewVersionKeepsWorking` - файл версії 1
+  відкривається через `getRoomDatabase()` і справжні DAO, після міграції
+  працюють каскад і автоінкремент. Прибрати `addMigrations(MIGRATION_3_4)` -
+  тест падає з `IllegalStateException`.
+
+**Перевірити руками на десктопі.** Зберегти кілька рецептів на гілці `lab-09`
+(файл `~/.smachno/smachno.db`), перемкнутись на `lab-10` і запустити знову без
+видалення файла: збережені рецепти на місці, з'явився рядок «Джерело:
+dummyjson», а склад показано як і раніше. Назад на нижчу версію з тим самим
+файлом переходити не можна: Room відмовиться відкривати базу новішої версії,
+тому перед поверненням файл треба видалити.
+
+```
+./gradlew :shared:jvmTest
+./gradlew :shared:jvmTest --tests "*MigrationTest*"
+```

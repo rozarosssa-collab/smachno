@@ -9,8 +9,9 @@ import androidx.room3.PrimaryKey
 /**
  * Інгредієнт рецепта - зв'язок один до багатьох з [RecipeEntity].
  *
- * Рядок у dummyjson приходить цілим, наприклад "Fresh mozzarella cheese, sliced",
- * тому поки що він лежить одним стовпцем `text`.
+ * Рядок у dummyjson приходить цілим, наприклад "Fresh mozzarella cheese, sliced".
+ * До версії 4 він лежав одним стовпцем `text`, відтоді його розділено: `name` -
+ * сам продукт, `note` - уточнення після першої коми (порожнє, якщо коми не було).
  */
 @Entity(
     tableName = "ingredients",
@@ -30,5 +31,6 @@ internal data class IngredientEntity(
     val id: Long = 0,
     @ColumnInfo(name = "recipe_id")
     val recipeId: Int,
-    val text: String,
+    val name: String,
+    val note: String,
 )
