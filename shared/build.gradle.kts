@@ -87,6 +87,10 @@ kotlin {
             implementation(libs.ktor.client.cio)
             implementation(libs.kotlinx.coroutinesSwing)
         }
+        jvmTest.dependencies {
+            // MigrationTestHelper: створює базу старої версії за експортованою схемою.
+            implementation(libs.androidx.room3.testing)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)

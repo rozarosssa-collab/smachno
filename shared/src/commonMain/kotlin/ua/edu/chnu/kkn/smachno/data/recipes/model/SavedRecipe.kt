@@ -15,6 +15,7 @@ internal data class SavedRecipe(
     val caloriesPerServing: Int,
     val rating: Double,
     val reviewCount: Int,
+    val source: String,
     val ingredients: List<String>,
 ) {
     val totalTimeMinutes: Int get() = prepTimeMinutes + cookTimeMinutes

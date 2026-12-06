@@ -1,6 +1,7 @@
 package ua.edu.chnu.kkn.smachno.data.local.mapper
 
 import ua.edu.chnu.kkn.smachno.data.local.entity.IngredientEntity
+import ua.edu.chnu.kkn.smachno.data.local.entity.RECIPE_SOURCE_DEFAULT
 import ua.edu.chnu.kkn.smachno.data.local.entity.RecipeEntity
 import ua.edu.chnu.kkn.smachno.data.local.entity.RecipeStatsEntity
 import ua.edu.chnu.kkn.smachno.data.local.relation.RecipeWithIngredients
@@ -18,6 +19,7 @@ internal fun Recipe.toEntity(savedAt: Long) = RecipeEntity(
     servings = servings,
     calories = caloriesPerServing,
     savedAt = savedAt,
+    source = RECIPE_SOURCE_DEFAULT,
 )
 
 internal fun Recipe.toStatsEntity() = RecipeStatsEntity(
@@ -53,6 +55,7 @@ internal fun mergeSavedRecipes(
             caloriesPerServing = item.recipe.calories,
             rating = stats.rating,
             reviewCount = stats.reviewCount,
+            source = item.recipe.source,
             // Порядок рядків у @Relation не гарантований, тому сортуємо за ключем.
             ingredients = ingredients.ingredients.sortedBy { it.id }.map { it.text },
         )

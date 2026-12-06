@@ -1,5 +1,6 @@
 package ua.edu.chnu.kkn.smachno.data.local
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -17,8 +18,12 @@ import ua.edu.chnu.kkn.smachno.data.local.entity.RecipeStatsEntity
 internal const val DATABASE_FILE_NAME = "smachno.db"
 
 /**
- * Схема версії 1 експортується в `shared/schemas/` і лежить у git: за цими
- * файлами Room порівнює версії, коли доходить до міграцій.
+ * Кожна версія схеми експортується в `shared/schemas/` і лежить у git: за цими
+ * файлами Room будує автоматичні міграції, а тести відновлюють старі бази.
+ *
+ * Історія версій:
+ * 1 - початкова схема (лабораторна 9);
+ * 2 - у `recipes` додано стовпець `source` (автоматична міграція).
  */
 @Database(
     entities = [
@@ -26,7 +31,10 @@ internal const val DATABASE_FILE_NAME = "smachno.db"
         RecipeStatsEntity::class,
         IngredientEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+    ],
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

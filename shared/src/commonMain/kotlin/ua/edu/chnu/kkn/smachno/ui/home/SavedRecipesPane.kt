@@ -31,6 +31,7 @@ import smachno.shared.generated.resources.home_recipe_servings
 import smachno.shared.generated.resources.home_recipe_time
 import smachno.shared.generated.resources.home_saved_count
 import smachno.shared.generated.resources.home_saved_empty
+import smachno.shared.generated.resources.home_saved_source
 import ua.edu.chnu.kkn.smachno.data.recipes.model.SavedRecipe
 
 /**
@@ -127,6 +128,11 @@ private fun SavedRecipeCard(recipe: SavedRecipe, onRemove: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            Text(
+                text = stringResource(Res.string.home_saved_source, recipe.source),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (recipe.ingredients.isNotEmpty()) {
                 Text(
                     text = stringResource(Res.string.home_detail_ingredients),

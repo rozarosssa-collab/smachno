@@ -62,4 +62,5 @@
     <string name="home_saved_empty">No saved recipes yet. Tap the heart on a recipe to keep it in the local database.</string>
     <string name="home_save_recipe">Save recipe</string>
     <string name="home_unsave_recipe">Remove from saved</string>
+    <string name="home_saved_source">Source: %1$s</string>
 </resources>

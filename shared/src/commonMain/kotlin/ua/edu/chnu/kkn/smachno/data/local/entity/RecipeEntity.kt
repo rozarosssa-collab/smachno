@@ -29,4 +29,13 @@ internal data class RecipeEntity(
     /** Коли рецепт додали в збережені, мілісекунди Unix. За цим сортується друга вкладка. */
     @ColumnInfo(name = "saved_at")
     val savedAt: Long,
+    /**
+     * Звідки взято рецепт. З'явилось у версії 2: рядки, збережені раніше, дістають
+     * значення за замовчуванням, тому стовпець обов'язковий і без NULL.
+     */
+    @ColumnInfo(name = "source", defaultValue = RECIPE_SOURCE_DEFAULT)
+    val source: String = RECIPE_SOURCE_DEFAULT,
 )
+
+/** Єдине джерело рецептів поки що - dummyjson. */
+internal const val RECIPE_SOURCE_DEFAULT = "dummyjson"

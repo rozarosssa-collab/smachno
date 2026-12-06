@@ -62,4 +62,5 @@
     <string name="home_saved_empty">Збережених рецептів поки немає. Натисніть на серце біля рецепта, щоб залишити його в локальній базі.</string>
     <string name="home_save_recipe">Зберегти рецепт</string>
     <string name="home_unsave_recipe">Прибрати зі збережених</string>
+    <string name="home_saved_source">Джерело: %1$s</string>
 </resources>
