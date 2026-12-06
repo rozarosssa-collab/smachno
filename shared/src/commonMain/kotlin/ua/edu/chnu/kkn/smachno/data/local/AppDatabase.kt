@@ -23,7 +23,9 @@ internal const val DATABASE_FILE_NAME = "smachno.db"
  *
  * Історія версій:
  * 1 - початкова схема (лабораторна 9);
- * 2 - у `recipes` додано стовпець `source` (автоматична міграція).
+ * 2 - у `recipes` додано стовпець `source` (автоматична міграція);
+ * 3 - стовпець `calories` перейменовано на `calories_per_serving`
+ *     (автоматична міграція зі специфікацією `Migration2To3`).
  */
 @Database(
     entities = [
@@ -31,9 +33,10 @@ internal const val DATABASE_FILE_NAME = "smachno.db"
         RecipeStatsEntity::class,
         IngredientEntity::class,
     ],
-    version = 2,
+    version = 3,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3, spec = Migration2To3::class),
     ],
     exportSchema = true,
 )

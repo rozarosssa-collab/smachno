@@ -17,7 +17,7 @@ internal fun Recipe.toEntity(savedAt: Long) = RecipeEntity(
     prepTimeMinutes = prepTimeMinutes,
     cookTimeMinutes = cookTimeMinutes,
     servings = servings,
-    calories = caloriesPerServing,
+    caloriesPerServing = caloriesPerServing,
     savedAt = savedAt,
     source = RECIPE_SOURCE_DEFAULT,
 )
@@ -52,7 +52,7 @@ internal fun mergeSavedRecipes(
             prepTimeMinutes = item.recipe.prepTimeMinutes,
             cookTimeMinutes = item.recipe.cookTimeMinutes,
             servings = item.recipe.servings,
-            caloriesPerServing = item.recipe.calories,
+            caloriesPerServing = item.recipe.caloriesPerServing,
             rating = stats.rating,
             reviewCount = stats.reviewCount,
             source = item.recipe.source,

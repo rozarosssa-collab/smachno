@@ -25,7 +25,9 @@ internal data class RecipeEntity(
     @ColumnInfo(name = "cook_time_minutes")
     val cookTimeMinutes: Int,
     val servings: Int,
-    val calories: Int,
+    /** До версії 3 стовпець називався просто `calories`: з назви не було видно, що це на порцію. */
+    @ColumnInfo(name = "calories_per_serving")
+    val caloriesPerServing: Int,
     /** Коли рецепт додали в збережені, мілісекунди Unix. За цим сортується друга вкладка. */
     @ColumnInfo(name = "saved_at")
     val savedAt: Long,

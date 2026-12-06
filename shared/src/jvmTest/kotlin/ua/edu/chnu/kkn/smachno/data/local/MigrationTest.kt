@@ -72,4 +72,24 @@ class MigrationTest {
         }
         connection.close()
     }
+
+    @Test
+    fun migrate2To3_renamedColumnKeepsItsValuesAndRelations() = runTest {
+        helper.createDatabase(2).apply {
+            insertRecipeV1(id = 1, name = "Pizza", calories = 320)
+            insertRecipeV1(id = 2, name = "Pasta", calories = 410)
+            execSQL("INSERT INTO recipe_stats (recipe_id, rating, review_count) VALUES (1, 4.5, 10)")
+            execSQL("INSERT INTO ingredients (id, recipe_id, text) VALUES (1, 1, 'Dough')")
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(3)
+
+        connection.querySingleRow("SELECT calories_per_serving FROM recipes WHERE id = 1") { assertEquals(320, getLong(0)) }
+        connection.querySingleRow("SELECT calories_per_serving FROM recipes WHERE id = 2") { assertEquals(410, getLong(0)) }
+        // Таблицю recipes Room може перебудовувати: залежні рядки не мають пропасти.
+        connection.querySingleRow("SELECT COUNT(*) FROM recipe_stats WHERE recipe_id = 1") { assertEquals(1, getLong(0)) }
+        connection.querySingleRow("SELECT COUNT(*) FROM ingredients WHERE recipe_id = 1") { assertEquals(1, getLong(0)) }
+        connection.close()
+    }
 }

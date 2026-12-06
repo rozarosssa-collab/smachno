@@ -25,7 +25,7 @@ class RecipeDaoTest {
 
     private fun recipe(id: Int, savedAt: Long = id.toLong()) = RecipeEntity(
         id = id, name = "Recipe $id", cuisine = "Italian", difficulty = "Easy",
-        prepTimeMinutes = 10, cookTimeMinutes = 20, servings = 2, calories = 250, savedAt = savedAt,
+        prepTimeMinutes = 10, cookTimeMinutes = 20, servings = 2, caloriesPerServing = 250, savedAt = savedAt,
     )
 
     @Test

@@ -13,7 +13,7 @@ class MergeSavedRecipesTest {
 
     private fun entity(id: Int) = RecipeEntity(
         id = id, name = "R$id", cuisine = "c", difficulty = "d",
-        prepTimeMinutes = 1, cookTimeMinutes = 2, servings = 3, calories = 4, savedAt = id.toLong(),
+        prepTimeMinutes = 1, cookTimeMinutes = 2, servings = 3, caloriesPerServing = 4, savedAt = id.toLong(),
     )
 
     private fun stats(id: Int) = RecipeStatsEntity(recipeId = id, rating = 4.5, reviewCount = 7)
