@@ -54,4 +54,12 @@
     <string name="home_detail_ingredients">Інгредієнти</string>
     <string name="home_detail_steps">Як готувати</string>
     <string name="home_detail_tags">Теги</string>
+
+    <string name="home_tab_recipes">Рецепти</string>
+    <string name="home_tab_saved">Збережені</string>
+    <string name="home_saved_title">Збережені</string>
+    <string name="home_saved_count">У локальній базі: %1$d</string>
+    <string name="home_saved_empty">Збережених рецептів поки немає. Натисніть на серце біля рецепта, щоб залишити його в локальній базі.</string>
+    <string name="home_save_recipe">Зберегти рецепт</string>
+    <string name="home_unsave_recipe">Прибрати зі збережених</string>
 </resources>

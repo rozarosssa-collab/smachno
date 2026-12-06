@@ -54,4 +54,12 @@
     <string name="home_detail_ingredients">Ingredients</string>
     <string name="home_detail_steps">How to cook</string>
     <string name="home_detail_tags">Tags</string>
+
+    <string name="home_tab_recipes">Recipes</string>
+    <string name="home_tab_saved">Saved</string>
+    <string name="home_saved_title">Saved</string>
+    <string name="home_saved_count">In the local database: %1$d</string>
+    <string name="home_saved_empty">No saved recipes yet. Tap the heart on a recipe to keep it in the local database.</string>
+    <string name="home_save_recipe">Save recipe</string>
+    <string name="home_unsave_recipe">Remove from saved</string>
 </resources>

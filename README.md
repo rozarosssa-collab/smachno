@@ -136,3 +136,69 @@ API: `https://dummyjson.com`. Свої акаунти там не реєстру
 Список лежить за захищеною адресою `/auth/recipes`, тому заголовок
 `Authorization` туди підставляє плагін Auth із збереженого токена — рецепти
 видно лише після справжнього входу.
+
+### Лабораторна 9
+
+Локальна база даних на Room 3 (KMP): рецепти з мережі можна зберегти і
+відкрити без зв'язку. Структуру таблиць виведено з JSON, який приходить
+з `/auth/recipes` у лабораторній 8.
+
+Залежності (`gradle/libs.versions.toml`, `shared/build.gradle.kts`):
+`room3-runtime` 3.0.3 і `sqlite-bundled` 2.7.1 у `commonMain`, плагіни KSP
+і `androidx.room3`, компілятор Room окремо для `kspAndroid`, `kspIosArm64`,
+`kspIosSimulatorArm64` і `kspJvm`, каталог схем `shared/schemas`.
+
+Шар даних (`data/local/`):
+
+* сутності: `RecipeEntity` (таблиця `recipes`, ключ - id із dummyjson),
+  `RecipeStatsEntity` (`recipe_stats`, оцінка і кількість відгуків),
+  `IngredientEntity` (`ingredients`). Зовнішні ключі з `CASCADE`, індекс на
+  `ingredients.recipe_id`;
+* DAO: `RecipeDao` (`insert`, `delete`, `deleteById`, `observeAll`,
+  `observeIds` та два запити зі зв'язками), `RecipeStatsDao`, `IngredientDao`.
+  Читання - `Flow`, запис - `suspend`;
+* зв'язки в запитах із `@Transaction`: `RecipeWithStats` (1:1, `@Embedded` +
+  `@Relation`, оцінка може бути `null`) з `observeRecipesWithStats()` та
+  `RecipeWithIngredients` (1:N, список інгредієнтів) з
+  `observeRecipesWithIngredients()`;
+* `AppDatabase`: `@Database(entities = [...], version = 1)`, `@ConstructedBy`,
+  `expect object AppDatabaseConstructor` (реалізацію генерує Room) і
+  `getRoomDatabase(builder)` з `BundledSQLiteDriver` та `Dispatchers.IO`;
+* `getDatabaseBuilder()` у `androidMain`, `iosMain` і `jvmMain` - відрізняється
+  лише місце файлу `smachno.db`, його віддає `platformModule` у Koin. База в
+  застосунку лише одна.
+
+Де лежить файл: Android - каталог баз застосунку, iOS - `Documents`,
+десктоп - `~/.smachno/smachno.db`. Щоб почати з нуля, достатньо його видалити.
+
+Репозиторій і варіанти використання:
+
+* `domain/recipes/SavedRecipeRepository.kt` + реалізація
+  `data/recipes/AppSavedRecipeRepository.kt`. Збереження пише три таблиці
+  однією транзакцією (`withWriteTransaction`), видалення спирається на каскад;
+* `ObserveSavedRecipesUseCase`, `ObserveSavedRecipeIdsUseCase`,
+  `SaveRecipeUseCase`, `RemoveSavedRecipeUseCase`;
+* два запити зі зв'язками зливаються в картку `SavedRecipe` у
+  `data/local/mapper/RecipeMapper.kt`; береться перетин рецептів з обох
+  запитів, щоб між двома оновленнями не мигала картка з порожнім складом.
+
+Інтерфейс:
+
+* нижня навігація з двома сторінками: «Рецепти» - результат HTTP-запиту
+  з лабораторної 8, «Збережені» - результат запиту до бази;
+* біля кожної картки з мережі стоїть серце: заповнене - рецепт у базі,
+  контурне - ні. Натиск зберігає рецепт, повторний натиск видаляє його;
+  іконка береться з множини `savedIds`, яку `HomeViewModel` отримує з
+  `observeIds()`, тому після перезапуску вона одразу правильна;
+* на другій вкладці картки з назвою, оцінкою, часом, порціями, калорійністю і
+  складом; серце там прибирає рецепт, а стан прокрутки списку з мережі при
+  перемиканні вкладок не губиться.
+
+Тести (`shared/src/jvmTest`, справжній SQLite в пам'яті): DAO і каскади,
+зв'язки 1:1 та 1:N, транзакційне збереження в репозиторії, злиття карток,
+збирання графа Koin, а також `HomeViewModel` разом з базою - від натиску на
+серце до нового стану екрана.
+
+```
+./gradlew :shared:jvmTest
+```

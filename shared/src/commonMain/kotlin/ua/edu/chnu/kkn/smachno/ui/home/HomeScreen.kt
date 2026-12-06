@@ -13,13 +13,23 @@ import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,8 +42,11 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -58,10 +71,18 @@ import smachno.shared.generated.resources.home_recipe_meta
 import smachno.shared.generated.resources.home_recipe_servings
 import smachno.shared.generated.resources.home_recipe_time
 import smachno.shared.generated.resources.home_retry
+import smachno.shared.generated.resources.home_save_recipe
+import smachno.shared.generated.resources.home_saved_title
 import smachno.shared.generated.resources.home_sign_out
+import smachno.shared.generated.resources.home_tab_recipes
+import smachno.shared.generated.resources.home_tab_saved
 import smachno.shared.generated.resources.home_title
+import smachno.shared.generated.resources.home_unsave_recipe
 import ua.edu.chnu.kkn.smachno.data.recipes.model.Recipe
 import ua.edu.chnu.kkn.smachno.ui.common.ObserveEvents
+
+/** Дві сторінки нижньої навігації: те, що прийшло з мережі, і те, що лежить у базі. */
+private enum class HomeTab { Recipes, Saved }
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -82,6 +103,14 @@ internal fun HomeScreen(
     val navigator = rememberListDetailPaneScaffoldNavigator<Int>()
     val scope = rememberCoroutineScope()
 
+    // Вкладка зберігається як номер: enum у rememberSaveable довелося б окремо описувати для кожної платформи.
+    var selectedTab by rememberSaveable { mutableIntStateOf(HomeTab.Recipes.ordinal) }
+    val tab = HomeTab.entries[selectedTab]
+
+    // Стан прокрутки живе тут, а не в сітці, - інакше перехід на другу вкладку
+    // і назад повертав би список на самий початок.
+    val gridState = rememberLazyGridState()
+
     ObserveEvents(viewModel.events) { event ->
         when (event) {
             HomeEvent.SignedOut -> onSignedOut()
@@ -96,7 +125,12 @@ internal fun HomeScreen(
                 title = {
                     Column {
                         Text(
-                            text = stringResource(Res.string.home_title),
+                            text = stringResource(
+                                when (tab) {
+                                    HomeTab.Recipes -> Res.string.home_title
+                                    HomeTab.Saved -> Res.string.home_saved_title
+                                },
+                            ),
                             style = MaterialTheme.typography.titleLarge,
                         )
                         if (state.username.isNotEmpty()) {
@@ -118,6 +152,22 @@ internal fun HomeScreen(
                 ),
             )
         },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = tab == HomeTab.Recipes,
+                    onClick = { selectedTab = HomeTab.Recipes.ordinal },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.home_tab_recipes)) },
+                )
+                NavigationBarItem(
+                    selected = tab == HomeTab.Saved,
+                    onClick = { selectedTab = HomeTab.Saved.ordinal },
+                    icon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.home_tab_saved)) },
+                )
+            }
+        },
     ) { innerPadding ->
         val selectedId = navigator.currentDestination?.contentKey
         val canGoBackToList = navigator.canNavigateBack()
@@ -127,8 +177,17 @@ internal fun HomeScreen(
         // користь NavigationEventHandler, але той тягне окремий стан події
         // навігації, якого тут більше ніде не треба.
         @Suppress("DEPRECATION")
-        BackHandler(enabled = canGoBackToList) {
+        BackHandler(enabled = tab == HomeTab.Recipes && canGoBackToList) {
             scope.launch { navigator.navigateBack() }
+        }
+
+        if (tab == HomeTab.Saved) {
+            SavedRecipesPane(
+                recipes = state.savedRecipes,
+                onRemove = { id -> viewModel.onAction(HomeAction.RemoveSaved(id)) },
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+            )
+            return@Scaffold
         }
 
         ListDetailPaneScaffold(
@@ -139,7 +198,10 @@ internal fun HomeScreen(
                 AnimatedPane {
                     RecipeListPane(
                         recipes = recipes,
+                        gridState = gridState,
                         selectedId = selectedId,
+                        savedIds = state.savedIds,
+                        onToggleSaved = { recipe -> viewModel.onAction(HomeAction.ToggleSaved(recipe)) },
                         onRecipeClick = { id ->
                             scope.launch {
                                 navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id)
@@ -170,7 +232,10 @@ internal fun HomeScreen(
 @Composable
 private fun RecipeListPane(
     recipes: LazyPagingItems<Recipe>,
+    gridState: LazyGridState,
     selectedId: Int?,
+    savedIds: Set<Int>,
+    onToggleSaved: (Recipe) -> Unit,
     onRecipeClick: (Int) -> Unit,
 ) {
     val refreshState = recipes.loadState.refresh
@@ -195,7 +260,10 @@ private fun RecipeListPane(
 
             else -> RecipeGrid(
                 recipes = recipes,
+                gridState = gridState,
                 selectedId = selectedId,
+                savedIds = savedIds,
+                onToggleSaved = onToggleSaved,
                 onRecipeClick = onRecipeClick,
             )
         }
@@ -205,13 +273,17 @@ private fun RecipeListPane(
 @Composable
 private fun RecipeGrid(
     recipes: LazyPagingItems<Recipe>,
+    gridState: LazyGridState,
     selectedId: Int?,
+    savedIds: Set<Int>,
+    onToggleSaved: (Recipe) -> Unit,
     onRecipeClick: (Int) -> Unit,
 ) {
     // Колонки рахуються від ширини самої панелі, тому сітка однаково
     // доречна і на телефоні, і на половині екрана десктопа.
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 280.dp),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -227,6 +299,8 @@ private fun RecipeGrid(
                 RecipeCard(
                     recipe = recipe,
                     isSelected = recipe.id == selectedId,
+                    isSaved = recipe.id in savedIds,
+                    onToggleSaved = { onToggleSaved(recipe) },
                     onClick = { onRecipeClick(recipe.id) },
                 )
             }
@@ -258,6 +332,8 @@ private fun RecipeGrid(
 private fun RecipeCard(
     recipe: Recipe,
     isSelected: Boolean,
+    isSaved: Boolean,
+    onToggleSaved: () -> Unit,
     onClick: () -> Unit,
 ) {
     Card(
@@ -277,7 +353,7 @@ private fun RecipeCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = recipe.name,
@@ -291,6 +367,7 @@ private fun RecipeCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                SaveButton(isSaved = isSaved, onClick = onToggleSaved)
             }
             Text(
                 text = stringResource(Res.string.home_recipe_meta, recipe.cuisine, recipe.difficulty),
@@ -330,5 +407,22 @@ internal fun ErrorBlock(message: String, onRetry: () -> Unit, modifier: Modifier
         Button(onClick = onRetry) {
             Text(stringResource(Res.string.home_retry))
         }
+    }
+}
+
+/**
+ * Серце біля картки: заповнене, якщо рецепт уже лежить у базі, і контурне,
+ * якщо ще ні. Спільне для обох вкладок.
+ */
+@Composable
+internal fun SaveButton(isSaved: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = stringResource(
+                if (isSaved) Res.string.home_unsave_recipe else Res.string.home_save_recipe,
+            ),
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
