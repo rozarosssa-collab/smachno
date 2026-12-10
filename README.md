@@ -268,3 +268,27 @@ dummyjson», а склад показано як і раніше. Назад н�
 ./gradlew :shared:jvmTest
 ./gradlew :shared:jvmTest --tests "*MigrationTest*"
 ```
+
+### Лабораторна 11
+
+Unit-тести та інструментальні тести.
+
+- **Mappers** - `RecipeMapperTest` (перетворення `Recipe` у записи трьох таблиць і
+  назад, поділ інгредієнта на назву й уточнення) та `RecipePageMappingTest`
+  (відповідь сервера у сторінку списку, функція `Result.map`).
+- **ViewModel** - тести всіх чотирьох моделей: `AppViewModelTest`,
+  `OnboardingViewModelTest`, `LoginViewModelTest`, `HomeViewModelTest`.
+  Замість мережі й бази - підробні репозиторії з `Fakes.kt`.
+- **Інструментальні тести бази** - `shared/src/androidDeviceTest`,
+  `RecipeDatabaseInstrumentedTest`: запис і читання з трьох таблиць, збереження
+  даних після повторного відкриття файлу, відсутність дублікатів, каскадне видалення.
+
+```bash
+./gradlew :shared:jvmTest
+```
+
+Для інструментальних потрібен запущений емулятор або телефон:
+
+```bash
+./gradlew :shared:connectedAndroidDeviceTest
+```

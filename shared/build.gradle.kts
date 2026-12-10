@@ -39,6 +39,10 @@ kotlin {
         androidResources {
             enable = true
         }
+        // Інструментальні тести (лаба 11): виконуються на емуляторі або телефоні.
+        withDeviceTestBuilder {}.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
     }
 
     sourceSets {
@@ -90,6 +94,13 @@ kotlin {
         jvmTest.dependencies {
             // MigrationTestHelper: створює базу старої версії за експортованою схемою.
             implementation(libs.androidx.room3.testing)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.androidx.test.core)
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.test.junit)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
